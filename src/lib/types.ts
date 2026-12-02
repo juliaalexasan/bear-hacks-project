@@ -1,6 +1,7 @@
 export type User = {
   id: string;
-  email: string;
+  /** Only included for the signed-in user viewing their own account. */
+  email?: string;
   name: string;
   major: string;
   bio: string;
@@ -10,6 +11,20 @@ export type User = {
   skills: string[];
   createdAt: string;
 };
+
+export function toPublicUser(user: User): User {
+  return {
+    id: user.id,
+    name: user.name,
+    major: user.major,
+    bio: user.bio,
+    avatarUrl: user.avatarUrl,
+    coverUrl: user.coverUrl,
+    githubUsername: user.githubUsername,
+    skills: user.skills,
+    createdAt: user.createdAt,
+  };
+}
 
 export type Project = {
   id: string;

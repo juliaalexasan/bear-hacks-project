@@ -3,8 +3,14 @@ import { z } from "zod";
 import { getSession } from "@/lib/auth";
 import { listIdeas } from "@/lib/data";
 import { sql } from "@/lib/db";
+import { sanitizeHttpUrl } from "@/lib/urls";
+import { guardMutation } from "@/lib/api-guard";
+import { rateLimit } from "@/lib/rate-limit";
 
 export async function GET(request: Request) {
+  const limited = rateLimit(request, "ideas-list", 60, 60_000);
+  if (limited) return limited;
+
   const { searchParams } = new URL(request.url);
   const session = await getSession();
   const ideas = await listIdeas({
@@ -23,11 +29,19 @@ const createSchema = z.object({
 });
 
 export async function POST(request: Request) {
+  const blocked = guardMutation(request, "ideas-create", 30);
+  if (blocked) return blocked;
+
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Sign in required" }, { status: 401 });
 
   try {
     const body = createSchema.parse(await request.json());
+    const imageUrl = sanitizeHttpUrl(body.imageUrl);
+    if (body.imageUrl?.trim() && !imageUrl) {
+      return NextResponse.json({ error: "Image URL must be http or https" }, { status: 400 });
+    }
+
     const id = crypto.randomUUID();
     await sql(
       `INSERT INTO ideas (id, title, description, category, author_id, image_url)
@@ -38,7 +52,7 @@ export async function POST(request: Request) {
         body.description.trim(),
         body.category,
         session.id,
-        body.imageUrl?.trim() ?? "",
+        imageUrl,
       ],
     );
     return NextResponse.json({ id }, { status: 201 });

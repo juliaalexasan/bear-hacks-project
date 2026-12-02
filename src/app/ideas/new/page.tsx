@@ -1,5 +1,6 @@
 "use client";
 
+import { apiFetch } from "@/lib/api-client";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Input } from "@/components/ui/input";
@@ -20,7 +21,7 @@ export default function NewIdeaPage() {
     e.preventDefault();
     setBusy(true);
     setError("");
-    const res = await fetch("/api/ideas", {
+    const res = await apiFetch("/api/ideas", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(form),

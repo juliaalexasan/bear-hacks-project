@@ -3,6 +3,7 @@ import { SignJWT, jwtVerify } from "jose";
 import bcrypt from "bcryptjs";
 import { sql, parseJsonArray } from "@/lib/db";
 import type { User } from "@/lib/types";
+import { sanitizeHttpUrl } from "@/lib/urls";
 
 const COOKIE = "bear_hacks_session";
 
@@ -30,19 +31,22 @@ export type SessionUser = {
   name: string;
 };
 
-function mapUser(row: Record<string, unknown>): User {
-  return {
+function mapUser(row: Record<string, unknown>, includeEmail = true): User {
+  const user: User = {
     id: String(row.id),
-    email: String(row.email),
     name: String(row.name),
     major: String(row.major ?? ""),
     bio: String(row.bio ?? ""),
-    avatarUrl: String(row.avatar_url ?? ""),
-    coverUrl: String(row.cover_url ?? ""),
+    avatarUrl: sanitizeHttpUrl(String(row.avatar_url ?? "")),
+    coverUrl: sanitizeHttpUrl(String(row.cover_url ?? "")),
     githubUsername: String(row.github_username ?? ""),
     skills: parseJsonArray(row.skills),
     createdAt: String(row.created_at ?? ""),
   };
+  if (includeEmail && row.email != null) {
+    user.email = String(row.email);
+  }
+  return user;
 }
 
 export async function hashPassword(password: string) {
@@ -67,7 +71,7 @@ export async function createSession(user: SessionUser) {
   const jar = await cookies();
   jar.set(COOKIE, token, {
     httpOnly: true,
-    sameSite: "lax",
+    sameSite: "strict",
     secure: process.env.NODE_ENV === "production",
     path: "/",
     maxAge: 60 * 60 * 24 * 14,

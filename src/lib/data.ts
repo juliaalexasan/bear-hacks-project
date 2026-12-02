@@ -9,7 +9,7 @@ function mapProject(row: Record<string, unknown>, viewerId?: string | null): Pro
     title: String(row.title),
     description: String(row.description),
     category: String(row.category),
-    imageUrl: String(row.image_url ?? ""),
+    imageUrl: sanitizeHttpUrl(String(row.image_url ?? "")),
     techStack: parseJsonArray(row.tech_stack),
     authorId: String(row.author_id),
     authorName: row.author_name ? String(row.author_name) : undefined,
@@ -28,7 +28,7 @@ function mapIdea(row: Record<string, unknown>, viewerId?: string | null): Idea {
     title: String(row.title),
     description: String(row.description),
     category: String(row.category),
-    imageUrl: String(row.image_url ?? ""),
+    imageUrl: sanitizeHttpUrl(String(row.image_url ?? "")),
     authorId: String(row.author_id),
     authorName: row.author_name ? String(row.author_name) : undefined,
     likes: Number(row.likes ?? 0),
@@ -79,7 +79,8 @@ export async function listProjects(opts: {
      FROM projects p
      JOIN users u ON u.id = p.author_id
      ${where}
-     ORDER BY p.created_at DESC`,
+     ORDER BY p.created_at DESC
+     LIMIT 100`,
     params,
   );
 
@@ -133,7 +134,8 @@ export async function listIdeas(opts: {
      FROM ideas i
      JOIN users u ON u.id = i.author_id
      ${where}
-     ORDER BY i.created_at DESC`,
+     ORDER BY i.created_at DESC
+     LIMIT 100`,
     params,
   );
 
@@ -160,20 +162,22 @@ export async function listUsers(opts: { q?: string; skill?: string; excludeId?: 
   }
 
   const where = clauses.length ? `WHERE ${clauses.join(" AND ")}` : "";
+  // Never select email for directory/search responses.
   const rows = await sql<Record<string, unknown>>(
-    `SELECT id, email, name, major, bio, avatar_url, cover_url, github_username, skills, created_at
+    `SELECT id, name, major, bio, avatar_url, cover_url, github_username, skills, created_at
      FROM users
      ${where}
-     ORDER BY name ASC`,
+     ORDER BY name ASC
+     LIMIT 100`,
     params,
   );
 
-  return rows.map((row) => mapUser(row));
+  return rows.map((row) => mapUser(row, false));
 }
 
 export async function listEvents(): Promise<HackathonEvent[]> {
   const rows = await sql<Record<string, unknown>>(
-    `SELECT * FROM hackathon_events ORDER BY start_date ASC`,
+    `SELECT * FROM hackathon_events ORDER BY start_date ASC LIMIT 100`,
   );
   return rows.map((row) => ({
     id: String(row.id),
@@ -203,7 +207,8 @@ export async function listComments(opts: { projectId?: string; ideaId?: string }
      FROM comments c
      JOIN users u ON u.id = c.user_id
      ${where}
-     ORDER BY c.created_at ASC`,
+     ORDER BY c.created_at ASC
+     LIMIT 200`,
     params,
   );
   return rows.map((row) => ({

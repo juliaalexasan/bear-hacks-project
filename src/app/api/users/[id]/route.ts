@@ -3,11 +3,18 @@ import { z } from "zod";
 import { getSession, getUserById } from "@/lib/auth";
 import { getConnectionStatus, listProjects } from "@/lib/data";
 import { sql } from "@/lib/db";
+import { toPublicUser } from "@/lib/types";
+import { sanitizeHttpUrl } from "@/lib/urls";
+import { guardMutation } from "@/lib/api-guard";
+import { rateLimit } from "@/lib/rate-limit";
 
 export async function GET(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
+  const limited = rateLimit(request, "users-get", 60, 60_000);
+  if (limited) return limited;
+
   const { id } = await context.params;
   const session = await getSession();
   const user = await getUserById(id);
@@ -17,7 +24,8 @@ export async function GET(
   const connectionStatus =
     session && session.id !== id ? await getConnectionStatus(session.id, id) : null;
 
-  return NextResponse.json({ user, projects, connectionStatus });
+  const safeUser = session?.id === id ? user : toPublicUser(user);
+  return NextResponse.json({ user: safeUser, projects, connectionStatus });
 }
 
 const updateSchema = z.object({
@@ -34,6 +42,9 @@ export async function PATCH(
   request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
+  const blocked = guardMutation(request, "users-patch", 30);
+  if (blocked) return blocked;
+
   const { id } = await context.params;
   const session = await getSession();
   if (!session || session.id !== id) {
@@ -44,6 +55,18 @@ export async function PATCH(
     const body = updateSchema.parse(await request.json());
     const current = await getUserById(id);
     if (!current) return NextResponse.json({ error: "Not found" }, { status: 404 });
+
+    const nextCover =
+      body.coverUrl === undefined ? current.coverUrl : sanitizeHttpUrl(body.coverUrl);
+    const nextAvatar =
+      body.avatarUrl === undefined ? current.avatarUrl : sanitizeHttpUrl(body.avatarUrl);
+
+    if (body.coverUrl?.trim() && !nextCover) {
+      return NextResponse.json({ error: "Cover URL must be http or https" }, { status: 400 });
+    }
+    if (body.avatarUrl?.trim() && !nextAvatar) {
+      return NextResponse.json({ error: "Avatar URL must be http or https" }, { status: 400 });
+    }
 
     await sql(
       `UPDATE users SET
@@ -61,8 +84,8 @@ export async function PATCH(
         body.bio?.trim() ?? current.bio,
         body.githubUsername?.trim() ?? current.githubUsername,
         JSON.stringify(body.skills ?? current.skills),
-        body.coverUrl?.trim() ?? current.coverUrl,
-        body.avatarUrl?.trim() ?? current.avatarUrl,
+        nextCover,
+        nextAvatar,
         id,
       ],
     );

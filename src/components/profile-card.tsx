@@ -1,5 +1,6 @@
 "use client";
 
+import { apiFetch } from "@/lib/api-client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -15,7 +16,7 @@ export function ProfileCard({ user, signedIn }: { user: User; signedIn: boolean 
   async function connect() {
     if (!signedIn) return router.push("/login");
     setBusy(true);
-    const res = await fetch("/api/connections", {
+    const res = await apiFetch("/api/connections", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ toUserId: user.id }),

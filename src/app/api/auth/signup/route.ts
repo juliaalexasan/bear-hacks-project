@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createSession, getUserByEmail, hashPassword } from "@/lib/auth";
 import { sql } from "@/lib/db";
-import { rateLimit } from "@/lib/rate-limit";
+import { guardMutation } from "@/lib/api-guard";
 
 const schema = z.object({
   name: z.string().min(2).max(80),
@@ -13,8 +13,8 @@ const schema = z.object({
 });
 
 export async function POST(request: Request) {
-  const limited = rateLimit(request, "auth-signup", 5, 60_000);
-  if (limited) return limited;
+  const blocked = guardMutation(request, "auth-signup", 5);
+  if (blocked) return blocked;
 
   try {
     const body = schema.parse(await request.json());

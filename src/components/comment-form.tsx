@@ -1,5 +1,6 @@
 "use client";
 
+import { apiFetch } from "@/lib/api-client";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Textarea } from "@/components/ui/textarea";
@@ -20,7 +21,7 @@ export function CommentForm({
     e.preventDefault();
     setBusy(true);
     setError("");
-    const res = await fetch("/api/comments", {
+    const res = await apiFetch("/api/comments", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ content, projectId, ideaId }),

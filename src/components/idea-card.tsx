@@ -1,5 +1,6 @@
 "use client";
 
+import { apiFetch } from "@/lib/api-client";
 import { Bookmark } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -19,7 +20,7 @@ export function IdeaCard({ idea, signedIn }: { idea: Idea; signedIn: boolean }) 
   async function toggleBookmark() {
     if (!signedIn) return router.push("/login");
     setBusy(true);
-    const res = await fetch("/api/bookmarks", {
+    const res = await apiFetch("/api/bookmarks", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ideaId: idea.id }),
@@ -32,7 +33,7 @@ export function IdeaCard({ idea, signedIn }: { idea: Idea; signedIn: boolean }) 
   async function toggleLike() {
     if (!signedIn) return router.push("/login");
     setBusy(true);
-    const res = await fetch("/api/likes", {
+    const res = await apiFetch("/api/likes", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ideaId: idea.id }),
@@ -50,7 +51,7 @@ export function IdeaCard({ idea, signedIn }: { idea: Idea; signedIn: boolean }) 
     if (!signedIn) return router.push("/login");
     if (!comment.trim() || busy) return;
     setBusy(true);
-    const res = await fetch("/api/comments", {
+    const res = await apiFetch("/api/comments", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ideaId: idea.id, content: comment }),

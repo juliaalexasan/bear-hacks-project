@@ -4,8 +4,13 @@ import { getSession } from "@/lib/auth";
 import { listEvents } from "@/lib/data";
 import { sql } from "@/lib/db";
 import { sanitizeHttpUrl } from "@/lib/urls";
+import { guardMutation } from "@/lib/api-guard";
+import { rateLimit } from "@/lib/rate-limit";
 
-export async function GET() {
+export async function GET(request: Request) {
+  const limited = rateLimit(request, "events-list", 60, 60_000);
+  if (limited) return limited;
+
   const events = await listEvents();
   return NextResponse.json({ events });
 }
@@ -20,6 +25,9 @@ const schema = z.object({
 });
 
 export async function POST(request: Request) {
+  const blocked = guardMutation(request, "events-create", 20);
+  if (blocked) return blocked;
+
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Sign in required" }, { status: 401 });
 

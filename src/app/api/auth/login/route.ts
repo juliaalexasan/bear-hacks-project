@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createSession, getUserByEmail, verifyPassword } from "@/lib/auth";
-import { rateLimit } from "@/lib/rate-limit";
+import { guardMutation } from "@/lib/api-guard";
+import { toPublicUser } from "@/lib/types";
 
 const schema = z.object({
   email: z.string().email(),
@@ -9,8 +10,8 @@ const schema = z.object({
 });
 
 export async function POST(request: Request) {
-  const limited = rateLimit(request, "auth-login", 10, 60_000);
-  if (limited) return limited;
+  const blocked = guardMutation(request, "auth-login", 10);
+  if (blocked) return blocked;
 
   try {
     const body = schema.parse(await request.json());
@@ -19,13 +20,18 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Invalid email or password" }, { status: 401 });
     }
 
+    const email = found.user.email ?? body.email.toLowerCase();
     await createSession({
       id: found.user.id,
-      email: found.user.email,
+      email,
       name: found.user.name,
     });
 
-    return NextResponse.json({ ok: true, user: found.user });
+    // Return email only to the authenticated account holder.
+    return NextResponse.json({
+      ok: true,
+      user: { ...toPublicUser(found.user), email },
+    });
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json({ error: "Invalid login data" }, { status: 400 });

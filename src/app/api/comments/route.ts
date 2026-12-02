@@ -3,6 +3,8 @@ import { z } from "zod";
 import { getSession } from "@/lib/auth";
 import { listComments } from "@/lib/data";
 import { sql } from "@/lib/db";
+import { guardMutation } from "@/lib/api-guard";
+import { rateLimit } from "@/lib/rate-limit";
 
 const schema = z.object({
   content: z.string().min(1).max(1000),
@@ -13,6 +15,9 @@ const schema = z.object({
 });
 
 export async function GET(request: Request) {
+  const limited = rateLimit(request, "comments-list", 60, 60_000);
+  if (limited) return limited;
+
   const { searchParams } = new URL(request.url);
   const projectId = searchParams.get("projectId") ?? undefined;
   const ideaId = searchParams.get("ideaId") ?? undefined;
@@ -24,6 +29,9 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const blocked = guardMutation(request, "comments-create", 30);
+  if (blocked) return blocked;
+
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Sign in required" }, { status: 401 });
 

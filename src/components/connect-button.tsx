@@ -1,5 +1,6 @@
 "use client";
 
+import { apiFetch } from "@/lib/api-client";
 import { useState } from "react";
 
 export function ConnectButton({
@@ -14,7 +15,7 @@ export function ConnectButton({
 
   async function connect() {
     setBusy(true);
-    const res = await fetch("/api/connections", {
+    const res = await apiFetch("/api/connections", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ toUserId }),

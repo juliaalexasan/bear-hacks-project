@@ -2,12 +2,16 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getSession } from "@/lib/auth";
 import { sql } from "@/lib/db";
+import { guardMutation } from "@/lib/api-guard";
 
 const schema = z.object({
   toUserId: z.string().min(1),
 });
 
 export async function POST(request: Request) {
+  const blocked = guardMutation(request, "connections", 30);
+  if (blocked) return blocked;
+
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Sign in required" }, { status: 401 });
 

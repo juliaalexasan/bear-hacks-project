@@ -1,5 +1,6 @@
 "use client";
 
+import { apiFetch } from "@/lib/api-client";
 import Link from "next/link";
 import { Bookmark } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -31,7 +32,7 @@ export function ProjectCard({
       return;
     }
     setBusy(true);
-    const res = await fetch("/api/bookmarks", {
+    const res = await apiFetch("/api/bookmarks", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ projectId: project.id }),
@@ -47,7 +48,7 @@ export function ProjectCard({
       return;
     }
     setBusy(true);
-    const res = await fetch("/api/likes", {
+    const res = await apiFetch("/api/likes", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ projectId: project.id }),
