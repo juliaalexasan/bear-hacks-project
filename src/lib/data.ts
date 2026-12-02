@@ -1,6 +1,7 @@
 import { sql, parseJsonArray } from "@/lib/db";
 import type { Comment, HackathonEvent, Idea, Project, User } from "@/lib/types";
 import { mapUser } from "@/lib/auth";
+import { toPublicUser } from "@/lib/types";
 import { sanitizeHttpUrl } from "@/lib/urls";
 
 function mapProject(row: Record<string, unknown>, viewerId?: string | null): Project {
@@ -172,7 +173,7 @@ export async function listUsers(opts: { q?: string; skill?: string; excludeId?: 
     params,
   );
 
-  return rows.map((row) => mapUser(row, false));
+  return rows.map((row) => toPublicUser(mapUser(row, false)));
 }
 
 function mapEvent(row: Record<string, unknown>): HackathonEvent {

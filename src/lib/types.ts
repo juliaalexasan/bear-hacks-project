@@ -25,7 +25,8 @@ export function toPublicUser(user: User): User {
     coverUrl: user.coverUrl,
     githubUsername: user.githubUsername,
     skills: user.skills,
-    role: user.role === "admin" ? "user" : user.role,
+    // Never advertise privileged roles in public/directory payloads.
+    role: "user",
     createdAt: user.createdAt,
   };
 }

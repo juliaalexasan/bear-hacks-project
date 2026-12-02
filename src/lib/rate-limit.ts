@@ -135,6 +135,10 @@ export async function isRateLimitExceeded(
     return null;
   } catch (error) {
     console.error("isRateLimitExceeded failed", error);
+    // Fail closed so lockouts cannot be bypassed when the limiter DB is unhealthy.
+    if (process.env.NODE_ENV === "production" || process.env.DATABASE_URL?.trim()) {
+      return tooMany(30);
+    }
     return null;
   }
 }
