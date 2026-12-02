@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { rateLimitKey } from "@/lib/rate-limit";
+import { logServerError } from "@/lib/secrets";
 
 type GithubUser = {
   login: string;
@@ -77,7 +78,7 @@ export async function GET(
       },
     });
   } catch (error) {
-    console.error(error);
+    logServerError("github lookup failed", error);
     return NextResponse.json({ error: "GitHub lookup failed" }, { status: 500 });
   }
 }

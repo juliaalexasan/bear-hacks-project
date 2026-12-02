@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { SignJWT, jwtVerify } from "jose";
 import bcrypt from "bcryptjs";
 import { sql, parseJsonArray } from "@/lib/db";
+import { requireAuthSecretValue } from "@/lib/secrets";
 import type { User } from "@/lib/types";
 import { sanitizeHttpUrl } from "@/lib/urls";
 import { resolveRole } from "@/lib/roles";
@@ -11,10 +12,12 @@ const COOKIE = "bear_hacks_session";
 let ephemeralLocalSecret: Uint8Array | undefined;
 
 function getSecret() {
-  const secret = process.env.AUTH_SECRET?.trim();
-  if (secret) return new TextEncoder().encode(secret);
+  const configured = process.env.AUTH_SECRET?.trim() ?? "";
+  if (configured) {
+    // Always enforce strength when an explicit secret is provided.
+    return new TextEncoder().encode(requireAuthSecretValue());
+  }
 
-  // Hosted / production must set AUTH_SECRET — never ship a fixed fallback.
   const hosted =
     process.env.NODE_ENV === "production" || Boolean(process.env.DATABASE_URL?.trim());
   if (hosted) {

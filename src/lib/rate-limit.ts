@@ -1,4 +1,5 @@
 import { sql } from "@/lib/db";
+import { logServerError } from "@/lib/secrets";
 
 /**
  * Prefer platform / edge IPs. Client-supplied leftmost X-Forwarded-For values
@@ -71,7 +72,7 @@ async function hitBucket(key: string, limit: number, windowMs: number): Promise<
     }
     return null;
   } catch (error) {
-    console.error("rateLimit failed", error);
+    logServerError("rateLimit failed", error);
     if (process.env.NODE_ENV === "production" || process.env.DATABASE_URL?.trim()) {
       return tooMany(30);
     }
@@ -106,7 +107,7 @@ export async function clearRateLimitKey(key: string): Promise<void> {
   try {
     await sql(`DELETE FROM rate_limits WHERE bucket_key = $1`, [safeKey]);
   } catch (error) {
-    console.error("clearRateLimitKey failed", error);
+    logServerError("clearRateLimitKey failed", error);
   }
 }
 
@@ -134,7 +135,7 @@ export async function isRateLimitExceeded(
     }
     return null;
   } catch (error) {
-    console.error("isRateLimitExceeded failed", error);
+    logServerError("isRateLimitExceeded failed", error);
     // Fail closed so lockouts cannot be bypassed when the limiter DB is unhealthy.
     if (process.env.NODE_ENV === "production" || process.env.DATABASE_URL?.trim()) {
       return tooMany(30);

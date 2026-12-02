@@ -27,7 +27,8 @@ export function isReservedAdminEmail(email: string): boolean {
 export function adminInviteMatches(provided: string | undefined): boolean {
   const expected = process.env.ADMIN_INVITE_CODE?.trim() ?? "";
   const given = provided?.trim() ?? "";
-  if (!expected || !given) return false;
+  // Empty or short invite codes fail closed (no admin self-signup).
+  if (!expected || expected.length < 16 || !given) return false;
   const left = Buffer.from(given);
   const right = Buffer.from(expected);
   if (left.length !== right.length) return false;
