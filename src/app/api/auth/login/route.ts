@@ -1,7 +1,13 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createSession, getUserByEmail, verifyPassword } from "@/lib/auth";
-import { guardMutation } from "@/lib/api-guard";
+import { requireCsrf } from "@/lib/csrf";
+import {
+  clearRateLimitKey,
+  isRateLimitExceeded,
+  rateLimit,
+  rateLimitKey,
+} from "@/lib/rate-limit";
 import { toPublicUser } from "@/lib/types";
 
 const schema = z.object({
@@ -10,27 +16,51 @@ const schema = z.object({
 });
 
 export async function POST(request: Request) {
-  const blocked = await guardMutation(request, "auth-login", 10);
-  if (blocked) return blocked;
+  const csrf = requireCsrf(request);
+  if (csrf) return csrf;
+
+  // Network-level throttle using trusted/edge IP selection.
+  const ipLimited = await rateLimit(request, "auth-login-ip", 30, 15 * 60_000);
+  if (ipLimited) return ipLimited;
 
   try {
     const body = schema.parse(await request.json());
-    const found = await getUserByEmail(body.email);
+    const email = body.email.toLowerCase();
+
+    // Per-account attempt cap (cannot be bypassed by rotating IPs).
+    const emailLimited = await rateLimitKey(`auth-login-email:${email}`, 10, 15 * 60_000);
+    if (emailLimited) return emailLimited;
+
+    const failKey = `auth-login-fail:${email}`;
+    const locked = await isRateLimitExceeded(failKey, 5);
+    if (locked) {
+      return NextResponse.json(
+        { error: "Too many failed sign-in attempts. Try again later." },
+        {
+          status: 429,
+          headers: locked.headers,
+        },
+      );
+    }
+
+    const found = await getUserByEmail(email);
     if (!found || !(await verifyPassword(body.password, found.passwordHash))) {
+      await rateLimitKey(failKey, 5, 15 * 60_000);
       return NextResponse.json({ error: "Invalid email or password" }, { status: 401 });
     }
 
-    const email = found.user.email ?? body.email.toLowerCase();
+    await clearRateLimitKey(failKey);
+
+    const sessionEmail = found.user.email ?? email;
     await createSession({
       id: found.user.id,
-      email,
+      email: sessionEmail,
       name: found.user.name,
     });
 
-    // Return email only to the authenticated account holder.
     return NextResponse.json({
       ok: true,
-      user: { ...toPublicUser(found.user), email },
+      user: { ...toPublicUser(found.user), email: sessionEmail },
     });
   } catch (error) {
     if (error instanceof z.ZodError) {

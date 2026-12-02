@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { rateLimit } from "@/lib/rate-limit";
+import { getSession } from "@/lib/auth";
+import { rateLimitKey } from "@/lib/rate-limit";
 
 type GithubUser = {
   login: string;
@@ -12,10 +13,16 @@ type GithubUser = {
 };
 
 export async function GET(
-  request: Request,
+  _request: Request,
   context: { params: Promise<{ username: string }> },
 ) {
-  const limited = await rateLimit(request, "github-lookup", 30, 60_000);
+  const session = await getSession();
+  if (!session) {
+    return NextResponse.json({ error: "Sign in required" }, { status: 401 });
+  }
+
+  // Bound to the signed-in user id so limits cannot be rotated via spoofed IPs.
+  const limited = await rateLimitKey(`github-lookup:user:${session.id}`, 20, 60_000);
   if (limited) return limited;
 
   const { username } = await context.params;

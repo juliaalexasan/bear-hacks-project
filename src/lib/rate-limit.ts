@@ -1,10 +1,28 @@
 import { sql } from "@/lib/db";
 
-function clientKey(request: Request, scope: string) {
-  const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+/**
+ * Prefer platform / edge IPs. Client-supplied leftmost X-Forwarded-For values
+ * are ignored when a proxy has appended the real hop on the right.
+ */
+export function clientIp(request: Request): string {
+  const platformIp =
+    request.headers.get("cf-connecting-ip")?.trim() ||
+    request.headers.get("true-client-ip")?.trim() ||
+    request.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim();
+  if (platformIp) return platformIp.toLowerCase();
+
+  const forwarded = request.headers.get("x-forwarded-for");
+  if (forwarded) {
+    const parts = forwarded
+      .split(",")
+      .map((part) => part.trim())
+      .filter(Boolean);
+    if (parts.length > 0) return parts[parts.length - 1].toLowerCase();
+  }
+
   const realIp = request.headers.get("x-real-ip")?.trim();
-  const ip = forwarded || realIp || "unknown";
-  return `${scope}:${ip}`;
+  if (realIp) return realIp.toLowerCase();
+  return "unknown";
 }
 
 function tooMany(retryAfterSec: number) {
@@ -17,17 +35,7 @@ function tooMany(retryAfterSec: number) {
   });
 }
 
-/**
- * Fixed-window limiter persisted in Postgres/PGlite so limits hold across
- * serverless instances for the same database.
- */
-export async function rateLimit(
-  request: Request,
-  scope: string,
-  limit: number,
-  windowMs: number,
-): Promise<Response | null> {
-  const key = clientKey(request, scope);
+async function hitBucket(key: string, limit: number, windowMs: number): Promise<Response | null> {
   const resetAt = new Date(Date.now() + windowMs);
 
   try {
@@ -63,11 +71,70 @@ export async function rateLimit(
     }
     return null;
   } catch (error) {
-    // Fail closed on limiter errors in production-like hosts.
     console.error("rateLimit failed", error);
     if (process.env.NODE_ENV === "production" || process.env.DATABASE_URL?.trim()) {
       return tooMany(30);
     }
+    return null;
+  }
+}
+
+/** Fixed-window limiter keyed by a derived client IP. */
+export async function rateLimit(
+  request: Request,
+  scope: string,
+  limit: number,
+  windowMs: number,
+): Promise<Response | null> {
+  return hitBucket(`${scope}:ip:${clientIp(request)}`, limit, windowMs);
+}
+
+/** Fixed-window limiter keyed by an app-controlled identifier (email, user id). */
+export async function rateLimitKey(
+  key: string,
+  limit: number,
+  windowMs: number,
+): Promise<Response | null> {
+  const safeKey = key.trim().toLowerCase().slice(0, 200);
+  if (!safeKey) return tooMany(30);
+  return hitBucket(safeKey, limit, windowMs);
+}
+
+export async function clearRateLimitKey(key: string): Promise<void> {
+  const safeKey = key.trim().toLowerCase().slice(0, 200);
+  if (!safeKey) return;
+  try {
+    await sql(`DELETE FROM rate_limits WHERE bucket_key = $1`, [safeKey]);
+  } catch (error) {
+    console.error("clearRateLimitKey failed", error);
+  }
+}
+
+/** Read-only check used for lockouts without consuming a successful attempt. */
+export async function isRateLimitExceeded(
+  key: string,
+  limit: number,
+): Promise<Response | null> {
+  const safeKey = key.trim().toLowerCase().slice(0, 200);
+  if (!safeKey) return null;
+  try {
+    const rows = await sql<{ hit_count: number | string; reset_at: string }>(
+      `SELECT hit_count, reset_at FROM rate_limits
+       WHERE bucket_key = $1 AND reset_at > NOW()`,
+      [safeKey],
+    );
+    const row = rows[0];
+    if (!row) return null;
+    if (Number(row.hit_count) >= limit) {
+      const retryAfter = Math.max(
+        1,
+        Math.ceil((new Date(row.reset_at).getTime() - Date.now()) / 1000),
+      );
+      return tooMany(retryAfter);
+    }
+    return null;
+  } catch (error) {
+    console.error("isRateLimitExceeded failed", error);
     return null;
   }
 }
