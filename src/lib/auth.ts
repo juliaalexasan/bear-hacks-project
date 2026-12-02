@@ -9,12 +9,13 @@ import { resolveRole } from "@/lib/roles";
 
 const COOKIE = "bear_hacks_session";
 
-let ephemeralLocalSecret: Uint8Array | undefined;
+const globalForAuth = globalThis as unknown as {
+  ephemeralLocalSecret?: Uint8Array;
+};
 
 function getSecret() {
   const configured = process.env.AUTH_SECRET?.trim() ?? "";
   if (configured) {
-    // Always enforce strength when an explicit secret is provided.
     return new TextEncoder().encode(requireAuthSecretValue());
   }
 
@@ -24,10 +25,10 @@ function getSecret() {
     throw new Error("AUTH_SECRET is required");
   }
 
-  // Local-only: random in-memory secret (not stored in source).
-  ephemeralLocalSecret ??= crypto.getRandomValues(new Uint8Array(32));
-  return ephemeralLocalSecret;
+  globalForAuth.ephemeralLocalSecret ??= crypto.getRandomValues(new Uint8Array(32));
+  return globalForAuth.ephemeralLocalSecret;
 }
+
 
 export type SessionUser = {
   id: string;

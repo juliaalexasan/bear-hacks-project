@@ -49,21 +49,24 @@ export function Navbar({
   }
 
   return (
-    <header className="sticky top-0 z-40 bg-nav text-white shadow-md">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
-        <Link href={signedIn ? "/home" : "/"} className="font-display text-lg font-semibold tracking-tight">
+        <header className="sticky top-0 z-40 w-full bg-nav text-white shadow-md">
+      <div className="flex w-full items-center justify-between gap-6 px-6 py-3.5 md:px-10">
+        <Link
+          href={signedIn ? "/home" : "/"}
+          className="shrink-0 font-display text-lg font-semibold tracking-tight"
+        >
           Bear Hacks
         </Link>
 
-        <nav className="hidden items-center gap-5 text-sm md:flex">
+        <nav className="hidden items-center gap-6 text-sm md:flex lg:gap-8">
           {links.map((link) => (
             <Link
               key={link.href}
               href={link.href}
               className={cn(
-                "transition-opacity hover:opacity-100",
+                "whitespace-nowrap transition-opacity hover:opacity-100",
                 pathname === link.href || pathname.startsWith(`${link.href}/`)
-                  ? "opacity-100 font-medium"
+                  ? "font-medium opacity-100"
                   : "opacity-80",
               )}
             >
@@ -74,12 +77,12 @@ export function Navbar({
             <button
               type="button"
               onClick={logout}
-              className="rounded-full bg-white/10 px-3 py-1 text-xs hover:bg-white/20"
+              className="ml-2 whitespace-nowrap rounded-full bg-white/10 px-3.5 py-1.5 text-xs hover:bg-white/20"
             >
               Sign out{userName ? ` · ${userName.split(" ")[0]}` : ""}
             </button>
           ) : (
-            <Link href="/login" className="opacity-80 hover:opacity-100">
+            <Link href="/login" className="ml-2 whitespace-nowrap opacity-80 hover:opacity-100">
               Log in
             </Link>
           )}

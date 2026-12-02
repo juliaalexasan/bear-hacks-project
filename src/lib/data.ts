@@ -4,6 +4,18 @@ import { mapUser } from "@/lib/auth";
 import { toPublicUser } from "@/lib/types";
 import { sanitizeHttpUrl } from "@/lib/urls";
 
+function toIsoString(val: unknown): string {
+  if (val instanceof Date) {
+    return Number.isNaN(val.getTime()) ? "" : val.toISOString();
+  }
+  if (typeof val === "string") {
+    const parsed = new Date(val);
+    return Number.isNaN(parsed.getTime()) ? val : parsed.toISOString();
+  }
+  return "";
+}
+
+
 function mapProject(row: Record<string, unknown>, viewerId?: string | null): Project {
   return {
     id: String(row.id),
@@ -183,8 +195,8 @@ function mapEvent(row: Record<string, unknown>): HackathonEvent {
     title: String(row.title),
     description: String(row.description),
     location: String(row.location ?? ""),
-    startDate: String(row.start_date),
-    endDate: String(row.end_date),
+    startDate: toIsoString(row.start_date),
+    endDate: toIsoString(row.end_date),
     url: sanitizeHttpUrl(String(row.url ?? "")),
     status:
       status === "pending" || status === "rejected" || status === "approved"

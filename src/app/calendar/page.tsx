@@ -27,15 +27,15 @@ export default async function CalendarPage() {
             Upcoming campus and community events. Submit official links for review before they go live.
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          {isModerator ? (
-            <Link
-              href="/admin/events"
-              className="rounded-full bg-secondary px-4 py-2 text-sm font-semibold text-secondary-foreground"
-            >
-              Review pending
-            </Link>
-          ) : null}
+          <div className="flex flex-wrap items-start gap-2">
+            {isModerator ? (
+              <Link
+                href="/admin/events"
+                className="rounded-full bg-secondary px-4 py-2 text-sm font-semibold text-secondary-foreground"
+              >
+                Review pending
+              </Link>
+            ) : null}
           <EventSubmitForm canPublishDirectly={directPublish} />
         </div>
       </div>
