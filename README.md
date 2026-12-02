@@ -1,0 +1,59 @@
+# Bear Hacks
+
+A full-stack student community for finding hackathon teammates, sharing project ideas, showcasing builds, and tracking upcoming hackathons.
+
+## Features
+
+- **User profiles** with skills, bio, and GitHub username lookup
+- **Hackathon team finder** with skill search and connect requests
+- **Project idea board** with likes, comments, and bookmarks
+- **Project showcase** with category filters and search
+- **Hackathon calendar**
+- **Auth** (sign up / log in) with session cookies
+
+## Stack
+
+- Next.js (App Router) + TypeScript + Tailwind CSS + shadcn/ui
+- PostgreSQL in production via `DATABASE_URL`
+- In-memory [PGlite](https://pglite.dev/) locally when `DATABASE_URL` is unset
+- SQL migrations in `migrations/`
+
+## Run locally
+
+```bash
+npm install
+npm run dev
+```
+
+Open [http://localhost:3847](http://localhost:3847).
+
+Demo login: `alex@bearhacks.edu` / `password123`  
+(Other seeded users: `jordan@`, `sam@`, `casey@` + same password.)
+
+## Environment
+
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `DATABASE_URL` | Production | Postgres connection string |
+| `AUTH_SECRET` | Production | JWT session signing secret |
+| `GITHUB_TOKEN` | Optional | Higher GitHub API rate limits for profile previews |
+
+Do not commit secrets. Locally the app runs without `DATABASE_URL` using PGlite + seeded sample data.
+
+## Deploy on Vercel
+
+1. Push this repo and import it in Vercel.
+2. Add a Postgres database (Vercel Postgres / Neon) and set `DATABASE_URL`.
+3. Set `AUTH_SECRET` to a long random string.
+4. Deploy. The `build` script runs migrations after `next build`.
+
+```bash
+npx vercel --prod
+```
+
+## Project map
+
+- `src/app` — pages and API routes
+- `src/components` — UI matching the Bear Hacks mockups
+- `src/lib` — db, auth, data helpers
+- `migrations` — schema + seed data

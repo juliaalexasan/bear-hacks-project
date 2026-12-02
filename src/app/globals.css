@@ -1,0 +1,55 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: 40 33% 95%;
+  --foreground: 250 25% 12%;
+  --card: 0 0% 100%;
+  --card-foreground: 250 25% 12%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 250 25% 12%;
+  --primary: 252 72% 62%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 255 55% 90%;
+  --secondary-foreground: 252 45% 38%;
+  --muted: 40 20% 92%;
+  --muted-foreground: 250 10% 40%;
+  --accent: 255 55% 90%;
+  --accent-foreground: 252 45% 30%;
+  --destructive: 0 72% 51%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 250 15% 86%;
+  --input: 0 0% 100%;
+  --ring: 252 72% 62%;
+  --radius: 0.9rem;
+  --nav: 250 28% 12%;
+  --hero: 255 55% 90%;
+  --cream: 40 33% 95%;
+  --lavender: 255 55% 90%;
+  --lavender-deep: 252 72% 62%;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    background-image:
+      radial-gradient(ellipse 80% 50% at 10% -10%, hsl(255 60% 88% / 0.55), transparent 55%),
+      radial-gradient(ellipse 60% 40% at 100% 0%, hsl(40 50% 90% / 0.8), transparent 50%);
+    min-height: 100vh;
+  }
+}
+
+@layer utilities {
+  .page-shell {
+    @apply mx-auto w-full max-w-5xl px-4 pb-16 pt-8 sm:px-6;
+  }
+
+  .hero-panel {
+    @apply rounded-3xl bg-[hsl(var(--hero))] px-6 py-12 text-center sm:px-10 sm:py-14;
+  }
+}

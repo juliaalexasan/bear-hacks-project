@@ -1,0 +1,32 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { createSession, getUserByEmail, verifyPassword } from "@/lib/auth";
+
+const schema = z.object({
+  email: z.string().email(),
+  password: z.string().min(1),
+});
+
+export async function POST(request: Request) {
+  try {
+    const body = schema.parse(await request.json());
+    const found = await getUserByEmail(body.email);
+    if (!found || !(await verifyPassword(body.password, found.passwordHash))) {
+      return NextResponse.json({ error: "Invalid email or password" }, { status: 401 });
+    }
+
+    await createSession({
+      id: found.user.id,
+      email: found.user.email,
+      name: found.user.name,
+    });
+
+    return NextResponse.json({ ok: true, user: found.user });
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      return NextResponse.json({ error: "Invalid login data" }, { status: 400 });
+    }
+    console.error(error);
+    return NextResponse.json({ error: "Login failed" }, { status: 500 });
+  }
+}

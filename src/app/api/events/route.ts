@@ -1,0 +1,49 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { getSession } from "@/lib/auth";
+import { listEvents } from "@/lib/data";
+import { sql } from "@/lib/db";
+
+export async function GET() {
+  const events = await listEvents();
+  return NextResponse.json({ events });
+}
+
+const schema = z.object({
+  title: z.string().min(2).max(120),
+  description: z.string().min(10).max(2000),
+  location: z.string().max(200).optional(),
+  startDate: z.string().min(1),
+  endDate: z.string().min(1),
+  url: z.string().max(500).optional(),
+});
+
+export async function POST(request: Request) {
+  const session = await getSession();
+  if (!session) return NextResponse.json({ error: "Sign in required" }, { status: 401 });
+
+  try {
+    const body = schema.parse(await request.json());
+    const id = crypto.randomUUID();
+    await sql(
+      `INSERT INTO hackathon_events (id, title, description, location, start_date, end_date, url)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+      [
+        id,
+        body.title.trim(),
+        body.description.trim(),
+        body.location?.trim() ?? "",
+        body.startDate,
+        body.endDate,
+        body.url?.trim() ?? "",
+      ],
+    );
+    return NextResponse.json({ id }, { status: 201 });
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      return NextResponse.json({ error: "Invalid event data" }, { status: 400 });
+    }
+    console.error(error);
+    return NextResponse.json({ error: "Could not create event" }, { status: 500 });
+  }
+}

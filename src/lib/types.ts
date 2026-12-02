@@ -1,0 +1,67 @@
+export type User = {
+  id: string;
+  email: string;
+  name: string;
+  major: string;
+  bio: string;
+  avatarUrl: string;
+  coverUrl: string;
+  githubUsername: string;
+  skills: string[];
+  createdAt: string;
+};
+
+export type Project = {
+  id: string;
+  title: string;
+  description: string;
+  category: string;
+  imageUrl: string;
+  techStack: string[];
+  authorId: string;
+  authorName?: string;
+  featured: boolean;
+  likes: number;
+  comments: number;
+  bookmarked?: boolean;
+  liked?: boolean;
+  createdAt: string;
+};
+
+export type Idea = {
+  id: string;
+  title: string;
+  description: string;
+  category: string;
+  imageUrl: string;
+  authorId: string;
+  authorName?: string;
+  likes: number;
+  comments: number;
+  bookmarked?: boolean;
+  liked?: boolean;
+  createdAt: string;
+};
+
+export type Comment = {
+  id: string;
+  content: string;
+  userId: string;
+  userName: string;
+  projectId: string | null;
+  ideaId: string | null;
+  createdAt: string;
+};
+
+export type HackathonEvent = {
+  id: string;
+  title: string;
+  description: string;
+  location: string;
+  startDate: string;
+  endDate: string;
+  url: string;
+};
+
+export const PROJECT_CATEGORIES = ["All", "Mobile", "Web", "AI"] as const;
+export const SKILL_FILTERS = ["All", "Python", "Java", "UI/UX", "React"] as const;
