@@ -4,6 +4,9 @@ import { PGlite } from "@electric-sql/pglite";
 import pg from "pg";
 
 const databaseUrl = process.env.DATABASE_URL?.trim() ?? "";
+const isProductionRuntime =
+  process.env.NODE_ENV === "production" || Boolean(process.env.VERCEL);
+
 let pool: pg.Pool | undefined;
 let local: Promise<PGlite> | undefined;
 
@@ -14,6 +17,11 @@ export async function sql<T = Record<string, unknown>>(
   if (databaseUrl !== "") {
     pool ??= new pg.Pool({ connectionString: databaseUrl, max: 5 });
     return (await pool.query(text, params)).rows as T[];
+  }
+
+  // Never ship the in-memory demo DB on a production host.
+  if (isProductionRuntime) {
+    throw new Error("DATABASE_URL is required in production");
   }
 
   local ??= startLocal().catch((error: unknown) => {
@@ -35,7 +43,7 @@ async function startLocal(): Promise<PGlite> {
     await db.exec(await readFile(path.join(migrationsDir, file), "utf8"));
   }
 
-  // Demo accounts/content are local-only and never applied to hosted Postgres.
+  // Demo seed is local-dev only (blocked above in production).
   const demoPath = path.join(process.cwd(), "seed", "demo.sql");
   const demo = await readFile(demoPath, "utf8").catch(() => "");
   if (demo) await db.exec(demo);

@@ -45,7 +45,7 @@ Admin setup (hosted):
 | `AUTH_SECRET` | Production (required) | JWT session signing secret |
 | `GITHUB_TOKEN` | Optional | Higher GitHub API rate limits for profile previews |
 
-Do not commit secrets. Locally the app runs without `DATABASE_URL` using PGlite + `seed/demo.sql`.
+Do not commit secrets. Locally (non-production only) the app may run without `DATABASE_URL` using PGlite + `seed/demo.sql`. Production **requires** `DATABASE_URL` and will refuse the demo database fallback.
 
 ## Deploy on Vercel
 

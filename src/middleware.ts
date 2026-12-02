@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import { CSRF_COOKIE } from "@/lib/csrf-constants";
 
 export function middleware(request: NextRequest) {
   const response = NextResponse.next();
@@ -10,6 +11,18 @@ export function middleware(request: NextRequest) {
   if (request.nextUrl.protocol === "https:" || process.env.NODE_ENV === "production") {
     response.headers.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
   }
+
+  if (!request.cookies.get(CSRF_COOKIE)?.value) {
+    response.cookies.set({
+      name: CSRF_COOKIE,
+      value: crypto.randomUUID(),
+      httpOnly: false,
+      sameSite: "strict",
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+    });
+  }
+
   return response;
 }
 

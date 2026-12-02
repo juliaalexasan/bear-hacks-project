@@ -19,6 +19,8 @@ const schema = z.object({
   inviteCode: z.string().max(200).optional(),
 });
 
+const GENERIC_SIGNUP_ERROR = "Unable to create account with that email.";
+
 export async function POST(request: Request) {
   const blocked = await guardMutation(request, "auth-signup", 5);
   if (blocked) return blocked;
@@ -35,26 +37,17 @@ export async function POST(request: Request) {
 
     if (isReservedAdminEmail(email)) {
       if (!adminInviteMatches(body.inviteCode)) {
-        return NextResponse.json(
-          {
-            error:
-              "This email is reserved for admins and requires a valid invite code to register.",
-          },
-          { status: 403 },
-        );
+        // Same generic copy as other signup failures to avoid mailbox probing.
+        return NextResponse.json({ error: GENERIC_SIGNUP_ERROR }, { status: 400 });
       }
       role = "admin";
     } else if (body.inviteCode?.trim()) {
-      // Invite codes cannot elevate arbitrary emails.
-      return NextResponse.json(
-        { error: "Invite code is only valid for reserved admin emails." },
-        { status: 403 },
-      );
+      return NextResponse.json({ error: GENERIC_SIGNUP_ERROR }, { status: 400 });
     }
 
     const existing = await getUserByEmail(email);
     if (existing) {
-      return NextResponse.json({ error: "Email already registered" }, { status: 409 });
+      return NextResponse.json({ error: GENERIC_SIGNUP_ERROR }, { status: 400 });
     }
 
     const id = crypto.randomUUID();
@@ -75,7 +68,7 @@ export async function POST(request: Request) {
     );
 
     await createSession({ id, email, name: body.name.trim() });
-    return NextResponse.json({ ok: true, id, role });
+    return NextResponse.json({ ok: true, id });
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json({ error: "Invalid signup data" }, { status: 400 });
