@@ -12,7 +12,7 @@ export async function GET(
   request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
-  const limited = rateLimit(request, "users-get", 60, 60_000);
+  const limited = await rateLimit(request, "users-get", 60, 60_000);
   if (limited) return limited;
 
   const { id } = await context.params;
@@ -42,7 +42,7 @@ export async function PATCH(
   request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
-  const blocked = guardMutation(request, "users-patch", 30);
+  const blocked = await guardMutation(request, "users-patch", 30);
   if (blocked) return blocked;
 
   const { id } = await context.params;

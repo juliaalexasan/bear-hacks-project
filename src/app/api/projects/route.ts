@@ -8,7 +8,7 @@ import { guardMutation } from "@/lib/api-guard";
 import { rateLimit } from "@/lib/rate-limit";
 
 export async function GET(request: Request) {
-  const limited = rateLimit(request, "projects-list", 60, 60_000);
+  const limited = await rateLimit(request, "projects-list", 60, 60_000);
   if (limited) return limited;
 
   const { searchParams } = new URL(request.url);
@@ -32,7 +32,7 @@ const createSchema = z.object({
 });
 
 export async function POST(request: Request) {
-  const blocked = guardMutation(request, "projects-create", 30);
+  const blocked = await guardMutation(request, "projects-create", 30);
   if (blocked) return blocked;
 
   const session = await getSession();

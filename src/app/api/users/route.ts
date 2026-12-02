@@ -4,7 +4,7 @@ import { listUsers } from "@/lib/data";
 import { rateLimit } from "@/lib/rate-limit";
 
 export async function GET(request: Request) {
-  const limited = rateLimit(request, "users-list", 60, 60_000);
+  const limited = await rateLimit(request, "users-list", 60, 60_000);
   if (limited) return limited;
 
   const session = await getSession();

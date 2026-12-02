@@ -3,21 +3,31 @@ import { z } from "zod";
 import { createSession, getUserByEmail, hashPassword } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { guardMutation } from "@/lib/api-guard";
+import { validatePassword } from "@/lib/password";
 
 const schema = z.object({
   name: z.string().min(2).max(80),
   email: z.string().email().max(120),
-  password: z.string().min(6).max(100),
+  password: z.string().min(10).max(100),
   major: z.string().max(120).optional(),
-  githubUsername: z.string().max(80).optional(),
+  githubUsername: z
+    .string()
+    .max(39)
+    .regex(/^[a-zA-Z0-9-]*$/, "Invalid GitHub username")
+    .optional(),
 });
 
 export async function POST(request: Request) {
-  const blocked = guardMutation(request, "auth-signup", 5);
+  const blocked = await guardMutation(request, "auth-signup", 5);
   if (blocked) return blocked;
 
   try {
     const body = schema.parse(await request.json());
+    const passwordError = validatePassword(body.password);
+    if (passwordError) {
+      return NextResponse.json({ error: passwordError }, { status: 400 });
+    }
+
     const existing = await getUserByEmail(body.email);
     if (existing) {
       return NextResponse.json({ error: "Email already registered" }, { status: 409 });

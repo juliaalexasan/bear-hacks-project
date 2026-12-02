@@ -15,7 +15,7 @@ export async function GET(
   request: Request,
   context: { params: Promise<{ username: string }> },
 ) {
-  const limited = rateLimit(request, "github-lookup", 30, 60_000);
+  const limited = await rateLimit(request, "github-lookup", 30, 60_000);
   if (limited) return limited;
 
   const { username } = await context.params;

@@ -9,7 +9,7 @@ const schema = z.object({
 });
 
 export async function POST(request: Request) {
-  const blocked = guardMutation(request, "connections", 30);
+  const blocked = await guardMutation(request, "connections", 30);
   if (blocked) return blocked;
 
   const session = await getSession();

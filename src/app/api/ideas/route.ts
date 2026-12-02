@@ -8,15 +8,19 @@ import { guardMutation } from "@/lib/api-guard";
 import { rateLimit } from "@/lib/rate-limit";
 
 export async function GET(request: Request) {
-  const limited = rateLimit(request, "ideas-list", 60, 60_000);
+  const limited = await rateLimit(request, "ideas-list", 60, 60_000);
   if (limited) return limited;
 
-  const { searchParams } = new URL(request.url);
   const session = await getSession();
+  if (!session) {
+    return NextResponse.json({ error: "Sign in required" }, { status: 401 });
+  }
+
+  const { searchParams } = new URL(request.url);
   const ideas = await listIdeas({
     q: searchParams.get("q") ?? undefined,
     category: searchParams.get("category") ?? undefined,
-    viewerId: session?.id,
+    viewerId: session.id,
   });
   return NextResponse.json({ ideas });
 }
@@ -29,7 +33,7 @@ const createSchema = z.object({
 });
 
 export async function POST(request: Request) {
-  const blocked = guardMutation(request, "ideas-create", 30);
+  const blocked = await guardMutation(request, "ideas-create", 30);
   if (blocked) return blocked;
 
   const session = await getSession();

@@ -29,7 +29,8 @@ Open [http://localhost:3847](http://localhost:3847).
 
 Local demo login (PGlite only): `alex@bearhacks.edu` / `password123`  
 (Other local seeded users: `jordan@`, `sam@`, `casey@` + same password.)  
-Hosted Postgres does **not** load demo accounts — sign up to create users.
+Hosted Postgres does **not** load demo accounts — sign up with a strong password (10+ chars, upper, lower, number, symbol).  
+Hackathon calendar entries are curated (not user-created).
 
 ## Environment
 

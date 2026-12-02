@@ -10,7 +10,7 @@ const schema = z.object({
 });
 
 export async function POST(request: Request) {
-  const blocked = guardMutation(request, "auth-login", 10);
+  const blocked = await guardMutation(request, "auth-login", 10);
   if (blocked) return blocked;
 
   try {

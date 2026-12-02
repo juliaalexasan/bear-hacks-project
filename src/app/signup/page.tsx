@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PASSWORD_HINT, validatePassword } from "@/lib/password";
 
 export default function SignupPage() {
   const router = useRouter();
@@ -23,6 +24,14 @@ export default function SignupPage() {
     e.preventDefault();
     setBusy(true);
     setError("");
+
+    const passwordError = validatePassword(form.password);
+    if (passwordError) {
+      setError(passwordError);
+      setBusy(false);
+      return;
+    }
+
     const res = await apiFetch("/api/auth/signup", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -62,7 +71,12 @@ export default function SignupPage() {
               value={form[key]}
               onChange={(e) => setForm({ ...form, [key]: e.target.value })}
               required={key === "name" || key === "email" || key === "password"}
+              minLength={key === "password" ? 10 : undefined}
+              autoComplete={key === "password" ? "new-password" : undefined}
             />
+            {key === "password" ? (
+              <p className="text-xs text-muted-foreground">{PASSWORD_HINT}</p>
+            ) : null}
           </div>
         ))}
         {error ? <p className="text-sm text-destructive">{error}</p> : null}

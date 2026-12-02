@@ -3,7 +3,7 @@ import { destroySession } from "@/lib/auth";
 import { guardMutation } from "@/lib/api-guard";
 
 export async function POST(request: Request) {
-  const blocked = guardMutation(request, "auth-logout", 30);
+  const blocked = await guardMutation(request, "auth-logout", 30);
   if (blocked) return blocked;
 
   await destroySession();

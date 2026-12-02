@@ -7,7 +7,7 @@ export async function GET(
   request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
-  const limited = rateLimit(request, "projects-get", 60, 60_000);
+  const limited = await rateLimit(request, "projects-get", 60, 60_000);
   if (limited) return limited;
 
   const { id } = await context.params;

@@ -15,7 +15,7 @@ const schema = z.object({
 });
 
 export async function GET(request: Request) {
-  const limited = rateLimit(request, "comments-list", 60, 60_000);
+  const limited = await rateLimit(request, "comments-list", 60, 60_000);
   if (limited) return limited;
 
   const { searchParams } = new URL(request.url);
@@ -24,12 +24,21 @@ export async function GET(request: Request) {
   if (!projectId && !ideaId) {
     return NextResponse.json({ error: "projectId or ideaId required" }, { status: 400 });
   }
+
+  // Idea board is members-only; project showcase comments stay readable.
+  if (ideaId) {
+    const session = await getSession();
+    if (!session) {
+      return NextResponse.json({ error: "Sign in required" }, { status: 401 });
+    }
+  }
+
   const comments = await listComments({ projectId, ideaId });
   return NextResponse.json({ comments });
 }
 
 export async function POST(request: Request) {
-  const blocked = guardMutation(request, "comments-create", 30);
+  const blocked = await guardMutation(request, "comments-create", 30);
   if (blocked) return blocked;
 
   const session = await getSession();
