@@ -4,6 +4,7 @@ import bcrypt from "bcryptjs";
 import { sql, parseJsonArray } from "@/lib/db";
 import type { User } from "@/lib/types";
 import { sanitizeHttpUrl } from "@/lib/urls";
+import { resolveRole } from "@/lib/roles";
 
 const COOKIE = "bear_hacks_session";
 
@@ -32,6 +33,7 @@ export type SessionUser = {
 };
 
 function mapUser(row: Record<string, unknown>, includeEmail = true): User {
+  const email = row.email != null ? String(row.email) : undefined;
   const user: User = {
     id: String(row.id),
     name: String(row.name),
@@ -41,10 +43,11 @@ function mapUser(row: Record<string, unknown>, includeEmail = true): User {
     coverUrl: sanitizeHttpUrl(String(row.cover_url ?? "")),
     githubUsername: String(row.github_username ?? ""),
     skills: parseJsonArray(row.skills),
+    role: resolveRole(email, row.role),
     createdAt: String(row.created_at ?? ""),
   };
-  if (includeEmail && row.email != null) {
-    user.email = String(row.email);
+  if (includeEmail && email) {
+    user.email = email;
   }
   return user;
 }
@@ -111,7 +114,7 @@ export async function requireSession() {
 
 export async function getUserById(id: string): Promise<User | null> {
   const rows = await sql<Record<string, unknown>>(
-    `SELECT id, email, name, major, bio, avatar_url, cover_url, github_username, skills, created_at
+    `SELECT id, email, name, major, bio, avatar_url, cover_url, github_username, skills, role, created_at
      FROM users WHERE id = $1`,
     [id],
   );
@@ -120,7 +123,7 @@ export async function getUserById(id: string): Promise<User | null> {
 
 export async function getUserByEmail(email: string) {
   const rows = await sql<Record<string, unknown>>(
-    `SELECT id, email, name, major, bio, avatar_url, cover_url, github_username, skills, password_hash, created_at
+    `SELECT id, email, name, major, bio, avatar_url, cover_url, github_username, skills, role, password_hash, created_at
      FROM users WHERE lower(email) = lower($1)`,
     [email],
   );

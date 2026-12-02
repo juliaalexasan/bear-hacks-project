@@ -30,7 +30,9 @@ Open [http://localhost:3847](http://localhost:3847).
 Local demo login (PGlite only): `alex@bearhacks.edu` / `password123`  
 (Other local seeded users: `jordan@`, `sam@`, `casey@` + same password.)  
 Hosted Postgres does **not** load demo accounts — sign up with a strong password (10+ chars, upper, lower, number, symbol).  
-Hackathon calendar entries are curated (not user-created).
+Hackathon calendar: signed-in users submit events with an official URL; admins approve them.
+Duplicate official links are blocked. Organizers/admins can publish immediately.
+Set `ADMIN_EMAILS` (comma-separated) to grant admin access on the hosted app.
 
 ## Environment
 

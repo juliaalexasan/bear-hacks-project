@@ -1,3 +1,5 @@
+import type { UserRole } from "@/lib/roles";
+
 export type User = {
   id: string;
   /** Only included for the signed-in user viewing their own account. */
@@ -9,6 +11,7 @@ export type User = {
   coverUrl: string;
   githubUsername: string;
   skills: string[];
+  role: UserRole;
   createdAt: string;
 };
 
@@ -22,6 +25,7 @@ export function toPublicUser(user: User): User {
     coverUrl: user.coverUrl,
     githubUsername: user.githubUsername,
     skills: user.skills,
+    role: user.role === "admin" ? "user" : user.role,
     createdAt: user.createdAt,
   };
 }
@@ -68,6 +72,8 @@ export type Comment = {
   createdAt: string;
 };
 
+export type EventStatus = "pending" | "approved" | "rejected";
+
 export type HackathonEvent = {
   id: string;
   title: string;
@@ -76,6 +82,11 @@ export type HackathonEvent = {
   startDate: string;
   endDate: string;
   url: string;
+  status: EventStatus;
+  submittedBy?: string | null;
+  submitterName?: string | null;
+  normalizedUrl?: string;
+  rejectionReason?: string;
 };
 
 export const PROJECT_CATEGORIES = ["All", "Mobile", "Web", "AI"] as const;

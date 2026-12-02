@@ -164,7 +164,7 @@ export async function listUsers(opts: { q?: string; skill?: string; excludeId?: 
   const where = clauses.length ? `WHERE ${clauses.join(" AND ")}` : "";
   // Never select email for directory/search responses.
   const rows = await sql<Record<string, unknown>>(
-    `SELECT id, name, major, bio, avatar_url, cover_url, github_username, skills, created_at
+    `SELECT id, name, major, bio, avatar_url, cover_url, github_username, skills, role, created_at
      FROM users
      ${where}
      ORDER BY name ASC
@@ -175,11 +175,9 @@ export async function listUsers(opts: { q?: string; skill?: string; excludeId?: 
   return rows.map((row) => mapUser(row, false));
 }
 
-export async function listEvents(): Promise<HackathonEvent[]> {
-  const rows = await sql<Record<string, unknown>>(
-    `SELECT * FROM hackathon_events ORDER BY start_date ASC LIMIT 100`,
-  );
-  return rows.map((row) => ({
+function mapEvent(row: Record<string, unknown>): HackathonEvent {
+  const status = String(row.status ?? "approved");
+  return {
     id: String(row.id),
     title: String(row.title),
     description: String(row.description),
@@ -187,7 +185,55 @@ export async function listEvents(): Promise<HackathonEvent[]> {
     startDate: String(row.start_date),
     endDate: String(row.end_date),
     url: sanitizeHttpUrl(String(row.url ?? "")),
-  }));
+    status:
+      status === "pending" || status === "rejected" || status === "approved"
+        ? status
+        : "approved",
+    submittedBy: row.submitted_by ? String(row.submitted_by) : null,
+    submitterName: row.submitter_name ? String(row.submitter_name) : null,
+    normalizedUrl: String(row.normalized_url ?? ""),
+    rejectionReason: String(row.rejection_reason ?? ""),
+  };
+}
+
+export async function listEvents(opts?: {
+  status?: "pending" | "approved" | "rejected" | "all";
+}): Promise<HackathonEvent[]> {
+  const status = opts?.status ?? "approved";
+  if (status === "all") {
+    const rows = await sql<Record<string, unknown>>(
+      `SELECT e.*, u.name AS submitter_name
+       FROM hackathon_events e
+       LEFT JOIN users u ON u.id = e.submitted_by
+       ORDER BY e.start_date ASC
+       LIMIT 100`,
+    );
+    return rows.map(mapEvent);
+  }
+
+  const rows = await sql<Record<string, unknown>>(
+    `SELECT e.*, u.name AS submitter_name
+     FROM hackathon_events e
+     LEFT JOIN users u ON u.id = e.submitted_by
+     WHERE e.status = $1
+     ORDER BY e.start_date ASC
+     LIMIT 100`,
+    [status],
+  );
+  return rows.map(mapEvent);
+}
+
+export async function findActiveEventByNormalizedUrl(normalizedUrl: string) {
+  if (!normalizedUrl) return null;
+  const rows = await sql<Record<string, unknown>>(
+    `SELECT e.*, u.name AS submitter_name
+     FROM hackathon_events e
+     LEFT JOIN users u ON u.id = e.submitted_by
+     WHERE e.normalized_url = $1 AND e.status IN ('pending', 'approved')
+     LIMIT 1`,
+    [normalizedUrl],
+  );
+  return rows[0] ? mapEvent(rows[0]) : null;
 }
 
 export async function listComments(opts: { projectId?: string; ideaId?: string }): Promise<Comment[]> {

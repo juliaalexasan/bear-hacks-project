@@ -205,3 +205,10 @@ VALUES
     'https://example.com/wit-hack'
   )
 ON CONFLICT (id) DO NOTHING;
+
+UPDATE users SET role = 'admin' WHERE id = 'user-alex';
+
+UPDATE hackathon_events SET status = 'approved', normalized_url = 'https://example.com/bearhacks-spring' WHERE id = 'evt-spring';
+UPDATE hackathon_events SET status = 'approved', normalized_url = 'https://example.com/ai-night' WHERE id = 'evt-ai-night';
+UPDATE hackathon_events SET status = 'approved', normalized_url = 'https://example.com/mobile-madness' WHERE id = 'evt-mobile';
+UPDATE hackathon_events SET status = 'approved', normalized_url = 'https://example.com/wit-hack' WHERE id = 'evt-women';

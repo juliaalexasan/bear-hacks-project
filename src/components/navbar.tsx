@@ -26,14 +26,21 @@ const authedLinks = [
 export function Navbar({
   signedIn,
   userName,
+  showAdmin = false,
 }: {
   signedIn: boolean;
   userName?: string | null;
+  showAdmin?: boolean;
 }) {
   const pathname = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const links = signedIn ? authedLinks : guestLinks;
+  const links = signedIn
+    ? [
+        ...authedLinks,
+        ...(showAdmin ? [{ href: "/admin/events", label: "Pending Events" }] : []),
+      ]
+    : guestLinks;
 
   async function logout() {
     await apiFetch("/api/auth/logout", { method: "POST" });

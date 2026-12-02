@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { Outfit, Sora } from "next/font/google";
 import { Navbar } from "@/components/navbar";
-import { getSession } from "@/lib/auth";
+import { getSession, getUserById } from "@/lib/auth";
+import { canModerateEvents } from "@/lib/roles";
 import "./globals.css";
 
 const outfit = Outfit({
@@ -26,11 +27,17 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const session = await getSession();
+  const me = session ? await getUserById(session.id) : null;
+  const showAdmin = Boolean(me && canModerateEvents(me.role));
 
   return (
     <html lang="en">
       <body className={`${outfit.variable} ${sora.variable} font-sans`}>
-        <Navbar signedIn={Boolean(session)} userName={session?.name} />
+        <Navbar
+          signedIn={Boolean(session)}
+          userName={session?.name}
+          showAdmin={showAdmin}
+        />
         <main>{children}</main>
       </body>
     </html>
