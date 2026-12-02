@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { rateLimit } from "@/lib/rate-limit";
 
 type GithubUser = {
   login: string;
@@ -11,9 +12,12 @@ type GithubUser = {
 };
 
 export async function GET(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ username: string }> },
 ) {
+  const limited = rateLimit(request, "github-lookup", 30, 60_000);
+  if (limited) return limited;
+
   const { username } = await context.params;
   const clean = username.replace(/[^a-zA-Z0-9-]/g, "").slice(0, 39);
   if (!clean) {

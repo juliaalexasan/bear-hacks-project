@@ -87,8 +87,20 @@ export async function listProjects(opts: {
 }
 
 export async function getProject(id: string, viewerId?: string | null) {
-  const rows = await listProjects({ viewerId });
-  return rows.find((p) => p.id === id) ?? null;
+  const viewerParam = viewerId ?? null;
+  const rows = await sql<Record<string, unknown>>(
+    `SELECT p.*, u.name AS author_name,
+      (SELECT COUNT(*)::int FROM likes l WHERE l.project_id = p.id) AS likes,
+      (SELECT COUNT(*)::int FROM comments c WHERE c.project_id = p.id) AS comments,
+      EXISTS(SELECT 1 FROM bookmarks b WHERE b.project_id = p.id AND b.user_id = $2) AS bookmarked,
+      EXISTS(SELECT 1 FROM likes l WHERE l.project_id = p.id AND l.user_id = $2) AS liked
+     FROM projects p
+     JOIN users u ON u.id = p.author_id
+     WHERE p.id = $1
+     LIMIT 1`,
+    [id, viewerParam],
+  );
+  return rows[0] ? mapProject(rows[0], viewerId) : null;
 }
 
 export async function listIdeas(opts: {

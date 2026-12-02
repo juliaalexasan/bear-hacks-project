@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createSession, getUserByEmail, verifyPassword } from "@/lib/auth";
+import { rateLimit } from "@/lib/rate-limit";
 
 const schema = z.object({
   email: z.string().email(),
@@ -8,6 +9,9 @@ const schema = z.object({
 });
 
 export async function POST(request: Request) {
+  const limited = rateLimit(request, "auth-login", 10, 60_000);
+  if (limited) return limited;
+
   try {
     const body = schema.parse(await request.json());
     const found = await getUserByEmail(body.email);
