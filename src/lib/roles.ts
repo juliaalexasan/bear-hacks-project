@@ -1,3 +1,5 @@
+import { timingSafeEqual } from "node:crypto";
+
 export type UserRole = "user" | "organizer" | "admin";
 
 export function parseRole(value: unknown): UserRole {
@@ -12,12 +14,24 @@ export function adminEmailsFromEnv(): string[] {
     .filter(Boolean);
 }
 
-export function resolveRole(email: string | undefined, storedRole: unknown): UserRole {
-  const stored = parseRole(storedRole);
-  if (stored === "admin") return "admin";
-  const emailLower = email?.trim().toLowerCase() ?? "";
-  if (emailLower && adminEmailsFromEnv().includes(emailLower)) return "admin";
-  return stored;
+/** Role comes only from the database — never auto-elevated by email alone. */
+export function resolveRole(_email: string | undefined, storedRole: unknown): UserRole {
+  return parseRole(storedRole);
+}
+
+export function isReservedAdminEmail(email: string): boolean {
+  const normalized = email.trim().toLowerCase();
+  return Boolean(normalized) && adminEmailsFromEnv().includes(normalized);
+}
+
+export function adminInviteMatches(provided: string | undefined): boolean {
+  const expected = process.env.ADMIN_INVITE_CODE?.trim() ?? "";
+  const given = provided?.trim() ?? "";
+  if (!expected || !given) return false;
+  const left = Buffer.from(given);
+  const right = Buffer.from(expected);
+  if (left.length !== right.length) return false;
+  return timingSafeEqual(left, right);
 }
 
 export function canModerateEvents(role: UserRole) {

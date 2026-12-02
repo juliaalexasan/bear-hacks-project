@@ -32,7 +32,10 @@ Local demo login (PGlite only): `alex@bearhacks.edu` / `password123`
 Hosted Postgres does **not** load demo accounts — sign up with a strong password (10+ chars, upper, lower, number, symbol).  
 Hackathon calendar: signed-in users submit events with an official URL; admins approve them.
 Duplicate official links are blocked. Organizers/admins can publish immediately.
-Set `ADMIN_EMAILS` (comma-separated) to grant admin access on the hosted app.
+
+Admin setup (hosted):
+- `ADMIN_EMAILS`: reserved admin addresses (comma-separated). These cannot self-register openly.
+- `ADMIN_INVITE_CODE`: required invite code to sign up as one of those reserved emails (role is stored in the database; email alone never grants admin).
 
 ## Environment
 

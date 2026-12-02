@@ -16,6 +16,7 @@ export default function SignupPage() {
     password: "",
     major: "",
     githubUsername: "",
+    inviteCode: "",
   });
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -35,7 +36,10 @@ export default function SignupPage() {
     const res = await apiFetch("/api/auth/signup", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(form),
+      body: JSON.stringify({
+        ...form,
+        inviteCode: form.inviteCode.trim() || undefined,
+      }),
     });
     const data = await res.json();
     setBusy(false);
@@ -79,6 +83,19 @@ export default function SignupPage() {
             ) : null}
           </div>
         ))}
+        <div className="space-y-1">
+          <Label htmlFor="inviteCode">Admin invite code (optional)</Label>
+          <Input
+            id="inviteCode"
+            type="password"
+            value={form.inviteCode}
+            onChange={(e) => setForm({ ...form, inviteCode: e.target.value })}
+            autoComplete="off"
+          />
+          <p className="text-xs text-muted-foreground">
+            Reserved admin emails can only register with a valid invite code.
+          </p>
+        </div>
         {error ? <p className="text-sm text-destructive">{error}</p> : null}
         <button
           type="submit"

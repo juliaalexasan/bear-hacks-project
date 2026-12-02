@@ -4,6 +4,7 @@ import { createSession, getUserByEmail, hashPassword } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { guardMutation } from "@/lib/api-guard";
 import { validatePassword } from "@/lib/password";
+import { adminInviteMatches, isReservedAdminEmail } from "@/lib/roles";
 
 const schema = z.object({
   name: z.string().min(2).max(80),
@@ -15,6 +16,7 @@ const schema = z.object({
     .max(39)
     .regex(/^[a-zA-Z0-9-]*$/, "Invalid GitHub username")
     .optional(),
+  inviteCode: z.string().max(200).optional(),
 });
 
 export async function POST(request: Request) {
@@ -28,7 +30,29 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: passwordError }, { status: 400 });
     }
 
-    const existing = await getUserByEmail(body.email);
+    const email = body.email.toLowerCase();
+    let role: "user" | "admin" = "user";
+
+    if (isReservedAdminEmail(email)) {
+      if (!adminInviteMatches(body.inviteCode)) {
+        return NextResponse.json(
+          {
+            error:
+              "This email is reserved for admins and requires a valid invite code to register.",
+          },
+          { status: 403 },
+        );
+      }
+      role = "admin";
+    } else if (body.inviteCode?.trim()) {
+      // Invite codes cannot elevate arbitrary emails.
+      return NextResponse.json(
+        { error: "Invite code is only valid for reserved admin emails." },
+        { status: 403 },
+      );
+    }
+
+    const existing = await getUserByEmail(email);
     if (existing) {
       return NextResponse.json({ error: "Email already registered" }, { status: 409 });
     }
@@ -36,21 +60,22 @@ export async function POST(request: Request) {
     const id = crypto.randomUUID();
     const passwordHash = await hashPassword(body.password);
     await sql(
-      `INSERT INTO users (id, email, password_hash, name, major, github_username, skills)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+      `INSERT INTO users (id, email, password_hash, name, major, github_username, skills, role)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
       [
         id,
-        body.email.toLowerCase(),
+        email,
         passwordHash,
         body.name.trim(),
         body.major?.trim() ?? "",
         body.githubUsername?.trim() ?? "",
         "[]",
+        role,
       ],
     );
 
-    await createSession({ id, email: body.email.toLowerCase(), name: body.name.trim() });
-    return NextResponse.json({ ok: true, id });
+    await createSession({ id, email, name: body.name.trim() });
+    return NextResponse.json({ ok: true, id, role });
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json({ error: "Invalid signup data" }, { status: 400 });
