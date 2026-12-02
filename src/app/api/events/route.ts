@@ -3,6 +3,7 @@ import { z } from "zod";
 import { getSession } from "@/lib/auth";
 import { listEvents } from "@/lib/data";
 import { sql } from "@/lib/db";
+import { sanitizeHttpUrl } from "@/lib/urls";
 
 export async function GET() {
   const events = await listEvents();
@@ -24,6 +25,14 @@ export async function POST(request: Request) {
 
   try {
     const body = schema.parse(await request.json());
+    const safeUrl = sanitizeHttpUrl(body.url);
+    if (body.url?.trim() && !safeUrl) {
+      return NextResponse.json(
+        { error: "Event URL must be an http or https link" },
+        { status: 400 },
+      );
+    }
+
     const id = crypto.randomUUID();
     await sql(
       `INSERT INTO hackathon_events (id, title, description, location, start_date, end_date, url)
@@ -35,7 +44,7 @@ export async function POST(request: Request) {
         body.location?.trim() ?? "",
         body.startDate,
         body.endDate,
-        body.url?.trim() ?? "",
+        safeUrl,
       ],
     );
     return NextResponse.json({ id }, { status: 201 });

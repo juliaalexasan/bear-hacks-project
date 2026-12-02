@@ -35,6 +35,11 @@ async function startLocal(): Promise<PGlite> {
     await db.exec(await readFile(path.join(migrationsDir, file), "utf8"));
   }
 
+  // Demo accounts/content are local-only and never applied to hosted Postgres.
+  const demoPath = path.join(process.cwd(), "seed", "demo.sql");
+  const demo = await readFile(demoPath, "utf8").catch(() => "");
+  if (demo) await db.exec(demo);
+
   return db;
 }
 

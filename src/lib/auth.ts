@@ -6,11 +6,22 @@ import type { User } from "@/lib/types";
 
 const COOKIE = "bear_hacks_session";
 
+let ephemeralLocalSecret: Uint8Array | undefined;
+
 function getSecret() {
   const secret = process.env.AUTH_SECRET?.trim();
   if (secret) return new TextEncoder().encode(secret);
-  // Local/dev fallback only — set AUTH_SECRET in production (Vercel / Cursor hosting).
-  return new TextEncoder().encode("bear-hacks-local-dev-secret");
+
+  // Hosted / production must set AUTH_SECRET — never ship a fixed fallback.
+  const hosted =
+    process.env.NODE_ENV === "production" || Boolean(process.env.DATABASE_URL?.trim());
+  if (hosted) {
+    throw new Error("AUTH_SECRET is required");
+  }
+
+  // Local-only: random in-memory secret (not stored in source).
+  ephemeralLocalSecret ??= crypto.getRandomValues(new Uint8Array(32));
+  return ephemeralLocalSecret;
 }
 
 export type SessionUser = {

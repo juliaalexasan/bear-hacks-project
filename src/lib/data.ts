@@ -1,6 +1,7 @@
 import { sql, parseJsonArray } from "@/lib/db";
 import type { Comment, HackathonEvent, Idea, Project, User } from "@/lib/types";
 import { mapUser } from "@/lib/auth";
+import { sanitizeHttpUrl } from "@/lib/urls";
 
 function mapProject(row: Record<string, unknown>, viewerId?: string | null): Project {
   return {
@@ -169,7 +170,7 @@ export async function listEvents(): Promise<HackathonEvent[]> {
     location: String(row.location ?? ""),
     startDate: String(row.start_date),
     endDate: String(row.end_date),
-    url: String(row.url ?? ""),
+    url: sanitizeHttpUrl(String(row.url ?? "")),
   }));
 }
 

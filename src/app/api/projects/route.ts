@@ -23,7 +23,6 @@ const createSchema = z.object({
   category: z.enum(["Mobile", "Web", "AI"]),
   techStack: z.array(z.string()).max(12).default([]),
   imageUrl: z.string().max(500).optional(),
-  featured: z.boolean().optional(),
 });
 
 export async function POST(request: Request) {
@@ -33,9 +32,10 @@ export async function POST(request: Request) {
   try {
     const body = createSchema.parse(await request.json());
     const id = crypto.randomUUID();
+    // Featured is staff/seed-only — never accept from self-service create.
     await sql(
       `INSERT INTO projects (id, title, description, category, tech_stack, author_id, featured, image_url)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+       VALUES ($1, $2, $3, $4, $5, $6, FALSE, $7)`,
       [
         id,
         body.title.trim(),
@@ -43,7 +43,6 @@ export async function POST(request: Request) {
         body.category,
         JSON.stringify(body.techStack),
         session.id,
-        body.featured ?? false,
         body.imageUrl?.trim() ?? "",
       ],
     );

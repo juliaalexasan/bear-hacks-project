@@ -27,18 +27,19 @@ npm run dev
 
 Open [http://localhost:3847](http://localhost:3847).
 
-Demo login: `alex@bearhacks.edu` / `password123`  
-(Other seeded users: `jordan@`, `sam@`, `casey@` + same password.)
+Local demo login (PGlite only): `alex@bearhacks.edu` / `password123`  
+(Other local seeded users: `jordan@`, `sam@`, `casey@` + same password.)  
+Hosted Postgres does **not** load demo accounts — sign up to create users.
 
 ## Environment
 
 | Variable | Required | Purpose |
 | --- | --- | --- |
 | `DATABASE_URL` | Production | Postgres connection string |
-| `AUTH_SECRET` | Production | JWT session signing secret |
+| `AUTH_SECRET` | Production (required) | JWT session signing secret |
 | `GITHUB_TOKEN` | Optional | Higher GitHub API rate limits for profile previews |
 
-Do not commit secrets. Locally the app runs without `DATABASE_URL` using PGlite + seeded sample data.
+Do not commit secrets. Locally the app runs without `DATABASE_URL` using PGlite + `seed/demo.sql`.
 
 ## Deploy on Vercel
 
@@ -56,4 +57,5 @@ npx vercel --prod
 - `src/app` — pages and API routes
 - `src/components` — UI matching the Bear Hacks mockups
 - `src/lib` — db, auth, data helpers
-- `migrations` — schema + seed data
+- `migrations` — schema only (applied on hosted Postgres)
+- `seed/demo.sql` — local demo data only (not applied in production)

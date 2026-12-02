@@ -43,7 +43,7 @@ export default async function CalendarPage() {
                 <a
                   href={event.url}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                   className="mt-4 inline-flex text-sm font-medium text-primary hover:underline"
                 >
                   Event details
