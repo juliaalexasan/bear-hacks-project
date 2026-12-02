@@ -4,6 +4,7 @@ import { getSession, getUserById } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { guardMutation } from "@/lib/api-guard";
 import { canModerateEvents } from "@/lib/roles";
+import { logServerError } from "@/lib/secrets";
 
 const reviewSchema = z.object({
   action: z.enum(["approve", "reject"]),
@@ -59,7 +60,7 @@ export async function PATCH(
     if (error instanceof z.ZodError) {
       return NextResponse.json({ error: "Invalid review payload" }, { status: 400 });
     }
-    console.error(error);
+    logServerError("event moderation failed", error);
     return NextResponse.json({ error: "Could not review event" }, { status: 500 });
   }
 }

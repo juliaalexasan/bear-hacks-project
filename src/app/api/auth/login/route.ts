@@ -8,6 +8,7 @@ import {
   rateLimit,
   rateLimitKey,
 } from "@/lib/rate-limit";
+import { logServerError } from "@/lib/secrets";
 import { toPublicUser } from "@/lib/types";
 
 const schema = z.object({
@@ -66,7 +67,7 @@ export async function POST(request: Request) {
     if (error instanceof z.ZodError) {
       return NextResponse.json({ error: "Invalid login data" }, { status: 400 });
     }
-    console.error(error);
+    logServerError("login failed", error);
     return NextResponse.json({ error: "Login failed" }, { status: 500 });
   }
 }

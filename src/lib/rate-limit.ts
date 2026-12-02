@@ -36,6 +36,20 @@ function tooMany(retryAfterSec: number) {
   });
 }
 
+/** Drop a bounded batch of expired buckets so unique keys cannot grow without bound. */
+async function pruneExpiredRateLimits(limit = 200): Promise<void> {
+  await sql(
+    `DELETE FROM rate_limits
+     WHERE bucket_key IN (
+       SELECT bucket_key FROM rate_limits
+       WHERE reset_at <= NOW()
+       ORDER BY reset_at
+       LIMIT $1
+     )`,
+    [limit],
+  );
+}
+
 async function hitBucket(key: string, limit: number, windowMs: number): Promise<Response | null> {
   const resetAt = new Date(Date.now() + windowMs);
 
@@ -54,6 +68,14 @@ async function hitBucket(key: string, limit: number, windowMs: number): Promise<
          END`,
       [key, resetAt.toISOString()],
     );
+
+    // ~5% of hits clean a small expired batch (keeps table size bounded without
+    // paying a full-table delete on every request).
+    if (Math.random() < 0.05) {
+      await pruneExpiredRateLimits().catch((error) => {
+        logServerError("rateLimit prune failed", error);
+      });
+    }
 
     const rows = await sql<{ hit_count: number | string; reset_at: string }>(
       `SELECT hit_count, reset_at FROM rate_limits WHERE bucket_key = $1`,
@@ -106,6 +128,9 @@ export async function clearRateLimitKey(key: string): Promise<void> {
   if (!safeKey) return;
   try {
     await sql(`DELETE FROM rate_limits WHERE bucket_key = $1`, [safeKey]);
+    await pruneExpiredRateLimits(50).catch((error) => {
+      logServerError("rateLimit prune failed", error);
+    });
   } catch (error) {
     logServerError("clearRateLimitKey failed", error);
   }

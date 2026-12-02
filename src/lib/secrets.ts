@@ -38,9 +38,11 @@ export function assertProductionSecrets() {
   }
 }
 
-/** Never put connection strings / env values into logs. */
+/** Never put connection strings, tokens, or raw Error objects into logs. */
 export function logServerError(scope: string, error: unknown) {
-  const message =
-    error instanceof Error ? error.message.replace(/postgres(?:ql)?:\/\/\S+/gi, "[redacted]") : "unknown error";
+  const raw = error instanceof Error ? error.message : "unknown error";
+  const message = raw
+    .replace(/postgres(?:ql)?:\/\/\S+/gi, "[redacted]")
+    .replace(/\b(Bearer|token|password|secret)\s*[:=]\s*\S+/gi, "$1=[redacted]");
   console.error(`${scope}: ${message}`);
 }

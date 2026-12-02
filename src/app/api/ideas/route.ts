@@ -6,6 +6,7 @@ import { sql } from "@/lib/db";
 import { sanitizeHttpUrl } from "@/lib/urls";
 import { guardMutation } from "@/lib/api-guard";
 import { rateLimit } from "@/lib/rate-limit";
+import { logServerError } from "@/lib/secrets";
 
 export async function GET(request: Request) {
   const limited = await rateLimit(request, "ideas-list", 60, 60_000);
@@ -64,7 +65,7 @@ export async function POST(request: Request) {
     if (error instanceof z.ZodError) {
       return NextResponse.json({ error: "Invalid idea data" }, { status: 400 });
     }
-    console.error(error);
+    logServerError("ideas failed", error);
     return NextResponse.json({ error: "Could not create idea" }, { status: 500 });
   }
 }

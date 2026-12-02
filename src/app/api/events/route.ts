@@ -6,6 +6,7 @@ import { sql } from "@/lib/db";
 import { guardMutation } from "@/lib/api-guard";
 import { rateLimit } from "@/lib/rate-limit";
 import { canModerateEvents, canPublishEventsDirectly } from "@/lib/roles";
+import { logServerError } from "@/lib/secrets";
 import { normalizeEventUrl, sanitizeHttpUrl } from "@/lib/urls";
 
 export async function GET(request: Request) {
@@ -117,7 +118,7 @@ export async function POST(request: Request) {
         { status: 409 },
       );
     }
-    console.error(error);
+    logServerError("events failed", error);
     return NextResponse.json({ error: "Could not submit event" }, { status: 500 });
   }
 }

@@ -7,6 +7,7 @@ import { toPublicUser } from "@/lib/types";
 import { sanitizeHttpUrl } from "@/lib/urls";
 import { guardMutation } from "@/lib/api-guard";
 import { rateLimit } from "@/lib/rate-limit";
+import { logServerError } from "@/lib/secrets";
 
 export async function GET(
   request: Request,
@@ -96,7 +97,7 @@ export async function PATCH(
     if (error instanceof z.ZodError) {
       return NextResponse.json({ error: "Invalid profile data" }, { status: 400 });
     }
-    console.error(error);
+    logServerError("user update failed", error);
     return NextResponse.json({ error: "Could not update profile" }, { status: 500 });
   }
 }

@@ -5,6 +5,7 @@ import { sql } from "@/lib/db";
 import { guardMutation } from "@/lib/api-guard";
 import { validatePassword } from "@/lib/password";
 import { adminInviteMatches, isReservedAdminEmail } from "@/lib/roles";
+import { logServerError } from "@/lib/secrets";
 
 const schema = z.object({
   name: z.string().min(2).max(80),
@@ -73,7 +74,7 @@ export async function POST(request: Request) {
     if (error instanceof z.ZodError) {
       return NextResponse.json({ error: "Invalid signup data" }, { status: 400 });
     }
-    console.error(error);
+    logServerError("signup failed", error);
     return NextResponse.json({ error: "Signup failed" }, { status: 500 });
   }
 }

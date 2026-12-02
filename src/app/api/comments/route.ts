@@ -5,6 +5,7 @@ import { listComments } from "@/lib/data";
 import { sql } from "@/lib/db";
 import { guardMutation } from "@/lib/api-guard";
 import { rateLimit } from "@/lib/rate-limit";
+import { logServerError } from "@/lib/secrets";
 
 const schema = z.object({
   content: z.string().min(1).max(1000),
@@ -61,7 +62,7 @@ export async function POST(request: Request) {
     if (error instanceof z.ZodError) {
       return NextResponse.json({ error: "Invalid comment" }, { status: 400 });
     }
-    console.error(error);
+    logServerError("comments failed", error);
     return NextResponse.json({ error: "Could not post comment" }, { status: 500 });
   }
 }

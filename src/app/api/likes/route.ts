@@ -3,6 +3,7 @@ import { z } from "zod";
 import { getSession } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { guardMutation } from "@/lib/api-guard";
+import { logServerError } from "@/lib/secrets";
 
 const schema = z.object({
   projectId: z.string().optional(),
@@ -41,7 +42,7 @@ export async function POST(request: Request) {
     if (error instanceof z.ZodError) {
       return NextResponse.json({ error: "Invalid like payload" }, { status: 400 });
     }
-    console.error(error);
+    logServerError("likes failed", error);
     return NextResponse.json({ error: "Could not update like" }, { status: 500 });
   }
 }
